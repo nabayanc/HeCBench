@@ -1,0 +1,5 @@
+#include "cluster.cpp"
+#include "getopt.cpp"
+#include "read_input.cpp"
+#include "rmse.cpp"
+#include "kmeans.cpp"

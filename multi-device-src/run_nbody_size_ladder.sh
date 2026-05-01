@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+RESULTS_ROOT="${RESULTS_ROOT:-$ROOT_DIR/results}"
+RUN_ID="${RUN_ID:-$(date +%Y%m%d_%H%M%S)_nbody_size_ladder}"
+RESULTS_DIR="${RESULTS_DIR:-$RESULTS_ROOT/$RUN_ID}"
+COMPILE_RESULTS_FILE="${COMPILE_RESULTS_FILE:-$ROOT_DIR/results/20260427_milan2_weak_reset/compile/compile_results.csv}"
+
+SIZES="${SIZES:-524288 786432 1048576 1572864}"
+DEVICE_COUNTS="${DEVICE_COUNTS:-1 2}"
+RUN_COMPILERS="${RUN_COMPILERS:-cuda unisycl}"
+IRIS_POLICIES="${IRIS_POLICIES:-ftf}"
+WARMUP_RUNS="${WARMUP_RUNS:-0}"
+MEASURED_RUNS="${MEASURED_RUNS:-1}"
+NBODY_FINAL_STEPS="${NBODY_FINAL_STEPS:-20}"
+
+mkdir -p "$RESULTS_DIR"
+
+for size in $SIZES; do
+  run_dir="$RESULTS_DIR/nbody_${size}"
+  mkdir -p "$run_dir"
+  echo "== nbody size $size =="
+  RESULTS_DIR="$run_dir" \
+  COMPILE_RESULTS_FILE="$COMPILE_RESULTS_FILE" \
+  BENCHMARKS="nbody" \
+  RUN_COMPILERS="$RUN_COMPILERS" \
+  RUN_PROFILES="final" \
+  DEVICE_COUNTS="$DEVICE_COUNTS" \
+  TASKS_PER_DEV_VALUES="1" \
+  IRIS_POLICY_SET="single" \
+  IRIS_POLICIES="$IRIS_POLICIES" \
+  WARMUP_RUNS="$WARMUP_RUNS" \
+  MEASURED_RUNS="$MEASURED_RUNS" \
+  NBODY_FINAL_PARTICLES="$size" \
+  NBODY_FINAL_STEPS="$NBODY_FINAL_STEPS" \
+  UNISYCL_IRIS_TRACE_TIMING_SUMMARY="${UNISYCL_IRIS_TRACE_TIMING_SUMMARY:-1}" \
+  UNISYCL_IRIS_TRACE_TASKS="${UNISYCL_IRIS_TRACE_TASKS:-0}" \
+  UNISYCL_IRIS_TRACE_KERNELS="${UNISYCL_IRIS_TRACE_KERNELS:-0}" \
+  bash "$ROOT_DIR/run_weak_scaling.sh"
+done
+
+printf 'results_root=%s\n' "$RESULTS_DIR"
